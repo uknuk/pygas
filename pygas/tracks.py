@@ -31,7 +31,7 @@ class Tracks:
     def load(alb):
         tracks = []
         # exp = re.compile('\.mp3$|\.mp4a$|\.mpc$|\.ogg$') doesn't work
-        exp = re.compile('.*mp3|.*mp4a|.*mpc|.*ogg|.*webm|.*opus$')
+        exp = re.compile('.*mp3|.*m4a|.*mpc|.*ogg|.*webm|.*opus|.*mp4$')
         for entry in list(map(lambda f: path.join(alb, f), listdir(alb))):
             if path.isfile(entry):
                 if exp.match(entry):

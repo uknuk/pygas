@@ -14,6 +14,15 @@ class Player:
         self.current_track = None
         Gst.init(None)
         self.bin = Gst.ElementFactory.make("playbin", "player")
+        # Embedded thumbnail/cover-art images in m4a/mp4 are exposed by
+        # GStreamer as a video stream. Routing video to fakesink not only
+        # stops the popup window, it also removes the decode chain that
+        # was posting a spurious "14 kbps" bitrate tag - so the plain
+        # TAG-based reading below is reliable again without needing
+        # GstPbutils.Discoverer as a workaround.
+        self.bin.set_property(
+            'video-sink', Gst.ElementFactory.make('fakesink', 'fake_video_sink')
+        )
         self.bus = self.bin.get_bus()
         self.bus.add_signal_watch()
         self.bus.connect('message', self.on_message)
@@ -32,21 +41,30 @@ class Player:
                 View.panel.write_label('rate', "{} kbps".format(int(rate / 1e3)))
         if msg.type == Gst.MessageType.EOS:
             self.tracks.next()
+        elif msg.type == Gst.MessageType.ERROR:
+            err, debug = msg.parse_error()
+            print(f"GStreamer error playing '{self.current_track}': {err}")
+            if debug:
+                print(f"Debug info: {debug}")
+            self.stop()
 
     def play(self, track):
         self.stop()
         self.current_track = track
-        self.bin.set_property('uri', "file://{}".format(track))
+        # filename_to_uri percent-encodes spaces, '#', '%', unicode, etc.
+        # correctly, unlike manual "file://" concatenation.
+        self.bin.set_property('uri', Gst.filename_to_uri(track))
         self.bin.set_state(Gst.State.PLAYING)
         
-        # Reset bitrate for new track, will be calculated or read from tags
+        # Reset bitrate for new track; updated by the TAG handler above,
+        # falling back to a file-size/duration estimate if the container
+        # has no bitrate tag at all.
         self.bitrate = 0
         
-        # Schedule bitrate calculation from file size if tags don't provide it
         try:
             filesize = os.path.getsize(track)
             GLib.timeout_add(500, self.calculate_bitrate_from_file, filesize)
-        except:
+        except OSError:
             pass
     
     def calculate_bitrate_from_file(self, filesize):
@@ -62,10 +80,14 @@ class Player:
         
         if self.duration > 0:
             # bitrate = (filesize * 8) / (duration_in_seconds)
+            # NOTE: this is an average over the whole file (includes
+            # container/mux overhead), not the exact encoder-reported
+            # bitrate, so it's labeled "~" to distinguish it from the
+            # tag-based value shown in on_message().
             duration_sec = self.duration / Gst.SECOND
             bitrate_bps = (filesize * 8) / duration_sec
             self.bitrate = int(bitrate_bps)
-            View.panel.write_label('rate', "{} kbps".format(int(bitrate_bps / 1e3)))
+            View.panel.write_label('rate', "~{} kbps".format(int(bitrate_bps / 1e3)))
             return False  # Done
         
         # Try again if duration not yet available
