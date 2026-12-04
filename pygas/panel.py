@@ -1,9 +1,10 @@
 from dotmap import DotMap
 from datetime import datetime
+import os
 #from functools import reduce
 import gi
 gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk
+from gi.repository import Gtk, Gdk
 gi.require_version('Pango', '1.0')
 from gi.repository import Pango
 from . import util
@@ -27,7 +28,7 @@ class Panel:
 
         self.panes = DotMap({
             "song": Gtk.FlowBox(selection_mode=0),  # NONE
-            'info': Gtk.Box(),
+            'info': Gtk.Grid(),
             'sep1': Gtk.HSeparator(),
             'sel_art': self.labels.sel_art,
             'albs': Gtk.Box(orientation=Gtk.Orientation.VERTICAL),
@@ -40,31 +41,48 @@ class Panel:
         self.pack_start(tabs.arts, self.panes.sel_arts)
         self.pack_start(tabs.arts, self.panes.arts)
 
-        [self.pack_start(tabs.player, self.panes[k]) for k in ["song", "info", "sel_art"]]
-        [self.pack_start(tabs.player, self.framed(self.panes[k])) for k in ["albs", "tracks"]]
+        css = Gtk.CssProvider()
+        css.load_from_path(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "style.css"))
+        Gtk.StyleContext.add_provider_for_screen(
+            Gdk.Screen.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        for k in ['sep1', 'sep2']:
+            self.panes[k].get_style_context().add_class("pane-sep")
+
+        self.panes.sep1.set_margin_top(15)
+
+        for k in ["song", "info", "sep1", "sel_art"]:
+            self.pack_start(tabs.player, self.panes[k])
+        self.pack_start(tabs.player, self.framed(self.panes.albs))
+        self.pack_start(tabs.player, self.panes.sep2)
+        self.pack_start(tabs.player, self.framed(self.panes.tracks))
 
         for l in ['alb', 'track']:
             self.labels[l] = Gtk.Label()
             self.panes.song.add(self.labels[l])
 
-        for l in ['vol', 'rate']:
+        self.slider = Gtk.ProgressBar(show_text=True, hexpand=True, valign=Gtk.Align.CENTER)
+        self.slider.set_text("0:00/0:00")
+        for l in ['rate', 'vol']:
             self.labels[l] = Gtk.Label()
-            self.panes.info.pack_end(self.labels[l], False, False, 1)
-
-        self.slider = Gtk.ProgressBar(show_text=True)
-        self.pack_start(self.panes.info, self.slider, True)
+        self.write_label('rate', '– kbps')
+        for col, widget in enumerate([self.slider, self.labels.rate, self.labels.vol]):
+            cell = Gtk.Frame(hexpand=col == 0)
+            cell.get_style_context().add_class("info-cell")
+            cell.add(widget)
+            self.panes.info.attach(cell, col, 0, 1, 1)
         #self.arts = None
 
-    def change_color(self, kind, n, fro, to):
+    def set_active(self, kind, n, active):
         lbl = self.labels[kind][n]
         if lbl:
-            lbl.set_markup(lbl.get_label().replace(fro, to))
+            ctx = lbl.get_style_context()
+            ctx.add_class("active") if active else ctx.remove_class("active")
 
     def change_colors(self, kind, prev, curr):
         if prev != curr:
-            self.change_color(kind, prev, "'red'", "'{}'".format(Panel.COLOR[kind]))
+            self.set_active(kind, prev, False)
 
-        self.change_color(kind, curr, "'{}'".format(Panel.COLOR[kind]), "'red'")
+        self.set_active(kind, curr, True)
 
     @staticmethod
     def pack_start(container, item, flag=False):
@@ -72,7 +90,7 @@ class Panel:
 
     def write_label(self, kind, txt):
         # font_size = self.font_size[kind] # or self.font_size.info
-        self.write(self.labels[kind], txt, self.font_size[kind], Panel.COLOR[kind])
+        self.write(self.labels[kind], kind, txt, self.font_size[kind])
 
     def add_button(self, kind, txt, fun, n, active=False):
         lbl = Gtk.Label()
@@ -82,8 +100,9 @@ class Panel:
         except IndexError:
             self.labels[kind].append(lbl)
 
-        color = 'red' if active else Panel.COLOR[kind]
-        self.write(lbl, txt, Panel.font_size[kind], color)
+        self.write(lbl, kind, txt, Panel.font_size[kind])
+        if active:
+            lbl.get_style_context().add_class("active")
         btn = Gtk.Button()
         btn.connect("clicked", fun, n)
         btn.add(lbl)
@@ -97,9 +116,11 @@ class Panel:
         except IndexError:
             self.labels[kind].append(lbl)
 
-        color = 'red' if active else Panel.COLOR[kind]
+        lbl.get_style_context().add_class("lbl-" + kind)
+        if active:
+            lbl.get_style_context().add_class("active")
         lbl.modify_font(self.desc)
-        lbl.set_markup(util.set_span(txt, color))
+        lbl.set_markup(util.set_span(txt))
         size = lbl.get_layout().get_pixel_size()
         btn = Gtk.Button()
         btn.connect("clicked", fun, n)
@@ -181,11 +202,13 @@ class Panel:
                     break
 
             self.labels[key].modify_font(self.desc)
-            self.labels[key].set_markup(util.set_span(val, Panel.COLOR[key]))
+            self.labels[key].get_style_context().add_class("lbl-" + key)
+            self.labels[key].set_markup(util.set_span(val))
 
     @staticmethod
-    def write(lbl, txt, size, color):
-        lbl.set_markup(util.set_span(txt, color, size))
+    def write(lbl, kind, txt, size):
+        lbl.get_style_context().add_class("lbl-" + kind)
+        lbl.set_markup(util.set_span(txt, size))
 
     @staticmethod
     def framed(pane):

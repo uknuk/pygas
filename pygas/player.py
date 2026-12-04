@@ -93,7 +93,11 @@ class Player:
         # Try again if duration not yet available
         return True
 
+    def show_volume(self):
+        View.panel.write_label('vol', "Vol {} %".format(int(self.mixer.getvolume()[0])))
+
     def update_position(self):
+        self.show_volume()
         if not self.is_state(Gst.State.PLAYING):
             return True
 
@@ -102,8 +106,6 @@ class Player:
 
         if self.duration != 0:
             View.panel.update_slider(self.bin.query_position(Gst.Format.TIME)[1], self.duration)
-
-        View.panel.write_label('vol', "Vol {} %".format(int(self.mixer.getvolume()[0])))
 
         return True
 

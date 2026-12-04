@@ -37,10 +37,13 @@ class Artists:
         View.panel.add_buttons('arts', [self.shorts[n] for n in self.names], self.clicked)
 
     def reload(self):
+        print("Reloading artists")
         self.names = []
+        self.dirs = {}
+        self.shorts = {}
         self.load()
-        if View.stack.visible_child_name == "arts":
-            self.show()
+        self.show(View.search.entry.get_text())
+        print("Reloaded")
 
     def show(self, entry=None):
         names = self.names

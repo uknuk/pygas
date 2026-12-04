@@ -18,19 +18,6 @@ Panel.FONT_RANGE = (40,10,-1)
 Panel.WIDTH_MARGIN = 20
 Panel.HEIGHT_MARGIN = 20
 
-Panel.COLOR = {
-    'sel_art': 'blue',
-    'sel_arts': 'black',
-    'arts': 'black',
-    'alb': 'green',
-    'track': 'blue',
-    'tracks': 'blue',
-    'albs': 'green',
-    'vol': 'red',
-    'rate': 'blue',
-    'art': 'blue'
-    }
-
 Panel.font_size = DotMap({
     'info': 24,
     'sel_art': 20,

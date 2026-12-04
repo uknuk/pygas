@@ -1,0 +1,38 @@
+separator.pane-sep {
+    min-height: 6px;
+    background-color: dimgray;
+}
+
+button {
+    border: 2px solid darkgray;
+    border-radius: 4px;
+}
+
+button:hover {
+    border-color: white;
+}
+
+.info-cell {
+    border: 1px solid dimgray;
+    padding: 2px 8px;
+}
+
+label.lbl-sel_art, label.lbl-track, label.lbl-tracks, label.lbl-rate, label.lbl-art {
+    color: blue;
+}
+
+label.lbl-alb, label.lbl-albs {
+    color: green;
+}
+
+label.lbl-sel_arts, label.lbl-arts {
+    color: black;
+}
+
+label.lbl-vol {
+    color: red;
+}
+
+label.active {
+    color: red;
+}

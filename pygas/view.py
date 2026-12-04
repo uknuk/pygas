@@ -81,4 +81,5 @@ class View:
 
     @classmethod
     def set_artist(cls, art):
-        cls.title.set_markup(util.set_span(art, Panel.COLOR['art'], Panel.font_size.art))
+        cls.title.get_style_context().add_class("lbl-art")
+        cls.title.set_markup(util.set_span(art, Panel.font_size.art))

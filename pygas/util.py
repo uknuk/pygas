@@ -19,9 +19,8 @@ def base(file):
 def cut_base(file, limit):
     return cut(base(file), limit)
 
-def set_span(txt, color, font=None):
+def set_span(txt, font=None):
     txt = txt.replace('&', '&amp;')
     if font:
-        return "<span color='{}' font='{}'>{}</span>".format(color, font, txt)
-    else:
-        return "<span color='{}'>{}</span>".format(color, txt)
+        return "<span font='{}'>{}</span>".format(font, txt)
+    return txt
